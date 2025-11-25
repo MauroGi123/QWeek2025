@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Table,
@@ -23,7 +23,11 @@ export default function AdminPage() {
   const { user, loading: userLoading, signOut } = useUser();
   const firestore = useFirestore();
   
-  const resultsQuery = firestore ? query(collection(firestore, 'results'), orderBy('timestamp', 'desc')) : null;
+  const resultsQuery = useMemo(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'results'), orderBy('timestamp', 'desc'))
+  }, [firestore]);
+
   const { data: results, loading: resultsLoading } = useCollection<PlayerResult>(resultsQuery);
 
 
