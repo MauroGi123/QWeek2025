@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import * as XLSX from 'xlsx';
 import {
   Table,
   TableBody,
@@ -26,7 +27,7 @@ import { TobaccoLeafIcon } from '@/components/icons/tobacco-leaf-icon';
 import { useUser, useFirestore, useCollection } from '@/firebase';
 import { collection, query, orderBy, doc, deleteDoc } from 'firebase/firestore';
 import type { PlayerResult } from '@/lib/types';
-import { Loader2, ArrowUpDown, Trash2 } from 'lucide-react';
+import { Loader2, ArrowUpDown, Trash2, FileDown } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 type SortField = 'name' | 'correct' | 'timestamp';
@@ -95,6 +96,28 @@ export default function AdminPage() {
     }
   };
 
+  const handleExport = () => {
+    if (!results || results.length === 0) {
+      toast({
+        variant: 'destructive',
+        title: 'No hay datos para exportar',
+      });
+      return;
+    }
+
+    const dataToExport = results.map(r => ({
+      'Nombre y Apellido': r.name,
+      Correctas: r.correct,
+      Incorrectas: r.incorrect,
+      Fecha: new Date(r.timestamp).toLocaleString(),
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Resultados');
+    XLSX.writeFile(workbook, 'resultados.xlsx');
+  };
+
   if (userLoading || !user) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
@@ -144,8 +167,12 @@ export default function AdminPage() {
 
         <div className="w-full max-w-5xl">
           <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Tabla de Posiciones</CardTitle>
+              <Button variant="outline" onClick={handleExport} disabled={!results || results.length === 0}>
+                <FileDown className="mr-2 h-4 w-4" />
+                Exportar a Excel
+              </Button>
             </CardHeader>
             <CardContent>
               {resultsLoading ? (
