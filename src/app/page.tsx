@@ -17,7 +17,7 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
 
-type GameState = 'idle' | 'registering' | 'playing' | 'validating' | 'finished' | 'already_played';
+type GameState = 'idle' | 'registering' | 'playing' | 'validating' | 'finished';
 
 const GAME_DURATION = 60;
 
@@ -29,20 +29,12 @@ export default function Home() {
   const { toast } = useToast();
   const firestore = useFirestore();
 
-  useEffect(() => {
-    const hasPlayed = localStorage.getItem('hasPlayed');
-    if (hasPlayed === 'true') {
-      setGameState('already_played');
-    }
-  }, []);
-
   const handleStartRegistration = () => {
     setGameState('registering');
   };
 
   const handleRegister = (name: string, lastName: string) => {
     setPlayerName(`${name} ${lastName}`);
-    localStorage.setItem('hasPlayed', 'true');
     setGameState('playing');
     setResults(null);
   };
@@ -61,7 +53,7 @@ export default function Home() {
       setResults(validationResults);
 
       if (firestore) {
-        const newResult: PlayerResult = {
+        const newResult: Omit<PlayerResult, 'id'> = {
           name: playerName,
           correct: validationResults.correctFeatures.length,
           incorrect: validationResults.incorrectFeatures.length,
@@ -99,8 +91,14 @@ export default function Home() {
   };
 
   const handlePlayAgain = () => {
-    setGameState('already_played');
+    setGameState('registering');
+    setPlayerName('');
+    setResults(null);
   };
+
+  const handleStartOver = () => {
+    setGameState('idle');
+  }
 
   return (
       <main className="container mx-auto flex min-h-screen flex-col items-center justify-center p-4 md:p-8">
@@ -129,13 +127,6 @@ export default function Home() {
               <RegistrationForm onSubmit={handleRegister} />
           )}
 
-          {gameState === 'already_played' && (
-            <div className="text-center">
-                <h2 className="font-headline text-3xl">Gracias por participar</h2>
-                <p className="mt-2 text-muted-foreground">Ya has completado el desafío.</p>
-            </div>
-          )}
-
           {gameState === 'playing' && (
             <div className="flex h-full w-full flex-col items-center gap-6 animate-in fade-in zoom-in-95">
               <Timer duration={GAME_DURATION} isRunning={true} onTimeUp={handleTimeUp} />
@@ -154,7 +145,7 @@ export default function Home() {
 
           {gameState === 'finished' && results && (
             <div className="flex h-full w-full flex-col items-center justify-center">
-              <ResultsDisplay results={results} onPlayAgain={handlePlayAgain} playerName={playerName} />
+              <ResultsDisplay results={results} onPlayAgain={handleStartOver} playerName={playerName} />
             </div>
           )}
         </div>

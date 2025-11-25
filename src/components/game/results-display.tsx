@@ -55,7 +55,7 @@ export function ResultsDisplay({ results, onPlayAgain, playerName }: ResultsDisp
       <div className="text-center">
         <Button onClick={onPlayAgain} size="lg">
             <RotateCw className="mr-2 h-5 w-5" />
-            Finalizar
+            Jugar de Nuevo
         </Button>
         <p className="mt-4 text-sm text-muted-foreground">
             Si detectas algún error en la validación, por favor comunícate con el sector.
