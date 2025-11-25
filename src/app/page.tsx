@@ -1,3 +1,104 @@
+'use client';
+
+import { useState, useTransition } from 'react';
+import { validateFeaturesAction } from '@/app/actions';
+import { type ValidateTobaccoBoxFeaturesOutput } from '@/ai/flows/validate-tobacco-box-features';
+import { TobaccoLeafIcon } from '@/components/icons/tobacco-leaf-icon';
+import { Timer } from '@/components/game/timer';
+import { FeatureForm } from '@/components/game/feature-form';
+import { ResultsDisplay } from '@/components/game/results-display';
+import { Button } from '@/components/ui/button';
+import { Loader2 } from 'lucide-react';
+import { useToast } from "@/hooks/use-toast"
+
+type GameState = 'idle' | 'playing' | 'validating' | 'finished';
+
+const GAME_DURATION = 60;
+
 export default function Home() {
-  return <></>;
+  const [gameState, setGameState] = useState<GameState>('idle');
+  const [results, setResults] = useState<ValidateTobaccoBoxFeaturesOutput | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const { toast } = useToast();
+
+  const handleStartGame = () => {
+    setGameState('playing');
+    setResults(null);
+  };
+
+  const handleTimeUp = () => {
+    const form = document.querySelector('form');
+    if (form) {
+        form.requestSubmit();
+    }
+  };
+
+  const handleValidate = (features: string[]) => {
+    setGameState('validating');
+    startTransition(async () => {
+      try {
+        const validationResults = await validateFeaturesAction(features);
+        setResults(validationResults);
+        setGameState('finished');
+      } catch (error) {
+        console.error(error);
+        toast({
+          variant: "destructive",
+          title: "Error de Validación",
+          description: "No se pudieron validar las características. Por favor, inténtalo de nuevo.",
+        })
+        setGameState('playing');
+      }
+    });
+  };
+
+  const handlePlayAgain = () => {
+    setGameState('idle');
+  };
+
+  return (
+      <main className="container mx-auto flex min-h-screen flex-col items-center justify-center p-4 md:p-8">
+        <header className="mb-8 flex flex-col items-center text-center">
+          <TobaccoLeafIcon className="h-16 w-16 text-primary" />
+          <h1 className="mt-4 font-headline text-4xl font-bold md:text-6xl">
+            Tabaco Box Challenge
+          </h1>
+          <p className="mt-2 max-w-2xl text-lg text-muted-foreground">
+            ¡Demuestra tu conocimiento de calidad! Tienes 60 segundos para listar 15 características de una caja de lámina de tabaco perfecta.
+          </p>
+        </header>
+
+        <div className="flex w-full max-w-4xl flex-grow items-center justify-center">
+          {gameState === 'idle' && (
+            <div className="flex h-full flex-col items-center justify-center">
+              <Button size="lg" onClick={handleStartGame} className="animate-in fade-in zoom-in-95">
+                Comenzar el Desafío
+              </Button>
+            </div>
+          )}
+
+          {gameState === 'playing' && (
+            <div className="flex h-full w-full flex-col items-center gap-6 animate-in fade-in zoom-in-95">
+              <Timer duration={GAME_DURATION} isRunning={true} onTimeUp={handleTimeUp} />
+              <div className="h-[50vh] w-full">
+                <FeatureForm onSubmit={handleValidate} isSubmitting={isPending} />
+              </div>
+            </div>
+          )}
+          
+          {gameState === 'validating' && (
+              <div className="flex h-full flex-col items-center justify-center gap-4">
+                  <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                  <p className="text-xl text-muted-foreground">Validando respuestas...</p>
+              </div>
+          )}
+
+          {gameState === 'finished' && results && (
+            <div className="flex h-full w-full flex-col items-center justify-center">
+              <ResultsDisplay results={results} onPlayAgain={handlePlayAgain} />
+            </div>
+          )}
+        </div>
+      </main>
+  );
 }
