@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { validateFeaturesAction } from '@/app/actions';
-import { type ValidateTobaccoBoxFeaturesOutput } from '@/ai/flows/validate-tobacco-box-features';
+import { validateFeaturesAction, type ValidateTobaccoBoxFeaturesOutput } from '@/app/actions';
 import { TobaccoLeafIcon } from '@/components/icons/tobacco-leaf-icon';
 import { Timer } from '@/components/game/timer';
 import { FeatureForm } from '@/components/game/feature-form';

@@ -1,6 +1,6 @@
 'use client';
 
-import type { ValidateTobaccoBoxFeaturesOutput } from '@/ai/flows/validate-tobacco-box-features';
+import type { ValidateTobaccoBoxFeaturesOutput } from '@/app/actions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
