@@ -38,23 +38,31 @@ export async function validateTobaccoBoxFeatures(
 }
 
 const correctFeatures = [
-  'Airtight Seal',
-  'Cedar Lining',
-  'Humidification System',
-  'Hygrometer',
-  'Divider',
-  'Magnetic Closure',
-  'Scratch-Resistant Base',
-  'Adjustable Dividers',
-  'Digital Hygrometer',
-  'Refillable Humidifier',
+  'Contenido de palo',
+  'Humedad',
+  'Contenido de PAN',
+  'Degradación',
+  'Tamaño',
+  'Color',
+  'Brillo',
+  'Azúcares',
+  'Nicotina',
+  'Nitrosaminas',
+  'Peso de la caja',
+  'Caja en buen estado',
+  'Estado',
+  'Cantidad y color de flejes',
+  'Cantidad de papeles',
+  'Forma de la caja',
+  'NTRM',
+  'Moho'
 ];
 
 const validateTobaccoBoxFeaturesPrompt = ai.definePrompt({
   name: 'validateTobaccoBoxFeaturesPrompt',
   input: {schema: ValidateTobaccoBoxFeaturesInputSchema},
   output: {schema: ValidateTobaccoBoxFeaturesOutputSchema},
-  prompt: `You are an expert in tobacco box quality assurance. You are provided a list of features submitted by an employee. Compare this list to the list of known correct features, and determine which features are correct, incorrect, and missing from the employee's submission.
+  prompt: `You are an expert in tobacco box quality assurance. You are provided a list of features submitted by an employee. Compare this list to the list of known correct features, and determine which features are correct, incorrect, and missing from the employee\'s submission. The comparison must be case-insensitive.
 
 Correct Features: ${correctFeatures.join(', ')}
 Submitted Features: {{{submittedFeatures}}}
