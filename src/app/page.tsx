@@ -91,14 +91,10 @@ export default function Home() {
   };
 
   const handlePlayAgain = () => {
-    setGameState('registering');
+    setGameState('idle');
     setPlayerName('');
     setResults(null);
   };
-
-  const handleStartOver = () => {
-    setGameState('idle');
-  }
 
   return (
       <main className="container mx-auto flex min-h-screen flex-col items-center justify-center p-4 md:p-8">
@@ -117,9 +113,16 @@ export default function Home() {
         <div className="flex w-full max-w-4xl flex-grow items-center justify-center">
           {gameState === 'idle' && (
             <div className="flex h-full flex-col items-center justify-center">
-              <Button size="lg" onClick={handleStartRegistration} className="animate-in fade-in zoom-in-95">
-                Comenzar el Desafío
-              </Button>
+               {results ? (
+                 <div className="text-center animate-in fade-in zoom-in-95">
+                    <h2 className="font-headline text-3xl">¡Gracias por participar!</h2>
+                    <p className="mt-2 text-muted-foreground">Ya has completado el desafío.</p>
+                 </div>
+               ) : (
+                <Button size="lg" onClick={handleStartRegistration} className="animate-in fade-in zoom-in-95">
+                  Comenzar el Desafío
+                </Button>
+               )}
             </div>
           )}
 
@@ -145,7 +148,7 @@ export default function Home() {
 
           {gameState === 'finished' && results && (
             <div className="flex h-full w-full flex-col items-center justify-center">
-              <ResultsDisplay results={results} onPlayAgain={handleStartOver} playerName={playerName} />
+              <ResultsDisplay results={results} onPlayAgain={handlePlayAgain} playerName={playerName} />
             </div>
           )}
         </div>
