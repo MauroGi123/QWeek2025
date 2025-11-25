@@ -1,16 +1,17 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useTransition, useEffect } from 'react';
 import { validateFeaturesAction, type ValidateTobaccoBoxFeaturesOutput } from '@/app/actions';
 import { TobaccoLeafIcon } from '@/components/icons/tobacco-leaf-icon';
 import { Timer } from '@/components/game/timer';
 import { FeatureForm } from '@/components/game/feature-form';
 import { ResultsDisplay } from '@/components/game/results-display';
+import { RegistrationForm } from '@/components/game/registration-form';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast"
 
-type GameState = 'idle' | 'playing' | 'validating' | 'finished';
+type GameState = 'idle' | 'registering' | 'playing' | 'validating' | 'finished' | 'already_played';
 
 const GAME_DURATION = 60;
 
@@ -18,9 +19,23 @@ export default function Home() {
   const [gameState, setGameState] = useState<GameState>('idle');
   const [results, setResults] = useState<ValidateTobaccoBoxFeaturesOutput | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [playerName, setPlayerName] = useState('');
   const { toast } = useToast();
 
-  const handleStartGame = () => {
+  useEffect(() => {
+    const hasPlayed = localStorage.getItem('hasPlayed');
+    if (hasPlayed === 'true') {
+      setGameState('already_played');
+    }
+  }, []);
+
+  const handleStartRegistration = () => {
+    setGameState('registering');
+  };
+
+  const handleRegister = (name: string, lastName: string) => {
+    setPlayerName(`${name} ${lastName}`);
+    localStorage.setItem('hasPlayed', 'true');
     setGameState('playing');
     setResults(null);
   };
@@ -52,7 +67,7 @@ export default function Home() {
   };
 
   const handlePlayAgain = () => {
-    setGameState('idle');
+    setGameState('already_played');
   };
 
   return (
@@ -60,19 +75,32 @@ export default function Home() {
         <header className="mb-8 flex flex-col items-center text-center">
           <TobaccoLeafIcon className="h-16 w-16 text-primary" />
           <h1 className="mt-4 font-headline text-4xl font-bold md:text-6xl">
-            Tabaco Box Challenge
+            QWeek Producto de Excelencia
           </h1>
           <p className="mt-2 max-w-2xl text-lg text-muted-foreground">
-            ¡Demuestra tu conocimiento de calidad! Tienes 60 segundos para listar 15 características de una caja de lámina de tabaco perfecta.
+            ¡Demuestra tu conocimiento de calidad! Tienes {GAME_DURATION} segundos para listar 15 características de una caja de lámina de tabaco perfecta.
+            <br/>
+            (Ejemplo: humedad, etc.)
           </p>
         </header>
 
         <div className="flex w-full max-w-4xl flex-grow items-center justify-center">
           {gameState === 'idle' && (
             <div className="flex h-full flex-col items-center justify-center">
-              <Button size="lg" onClick={handleStartGame} className="animate-in fade-in zoom-in-95">
+              <Button size="lg" onClick={handleStartRegistration} className="animate-in fade-in zoom-in-95">
                 Comenzar el Desafío
               </Button>
+            </div>
+          )}
+
+          {gameState === 'registering' && (
+              <RegistrationForm onSubmit={handleRegister} />
+          )}
+
+          {gameState === 'already_played' && (
+            <div className="text-center">
+                <h2 className="font-headline text-3xl">Gracias por participar</h2>
+                <p className="mt-2 text-muted-foreground">Ya has completado el desafío.</p>
             </div>
           )}
 
@@ -94,7 +122,7 @@ export default function Home() {
 
           {gameState === 'finished' && results && (
             <div className="flex h-full w-full flex-col items-center justify-center">
-              <ResultsDisplay results={results} onPlayAgain={handlePlayAgain} />
+              <ResultsDisplay results={results} onPlayAgain={handlePlayAgain} playerName={playerName} />
             </div>
           )}
         </div>

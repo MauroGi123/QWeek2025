@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-  title: 'Tabaco Box Challenge',
+  title: 'QWeek Producto de Excelencia',
   description: 'A game to test your knowledge on tobacco box features.',
 };
 

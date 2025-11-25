@@ -10,6 +10,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 type ResultsDisplayProps = {
   results: ValidateTobaccoBoxFeaturesOutput;
   onPlayAgain: () => void;
+  playerName: string;
 };
 
 const ResultSection = ({ title, icon, items, variant }: { title: string, icon: React.ReactNode, items: string[], variant: 'default' | 'destructive' | 'secondary' }) => (
@@ -39,11 +40,11 @@ const ResultSection = ({ title, icon, items, variant }: { title: string, icon: R
   </Card>
 );
 
-export function ResultsDisplay({ results, onPlayAgain }: ResultsDisplayProps) {
+export function ResultsDisplay({ results, onPlayAgain, playerName }: ResultsDisplayProps) {
   return (
     <div className="flex w-full max-w-5xl flex-col items-center gap-8 animate-in fade-in zoom-in-95 duration-500">
       <div className="text-center">
-        <h2 className="font-headline text-4xl md:text-5xl">Resultados</h2>
+        <h2 className="font-headline text-4xl md:text-5xl">Resultados de {playerName}</h2>
         <p className="mt-2 text-lg text-muted-foreground">¡Veamos cómo te fue!</p>
       </div>
       <div className="grid w-full gap-6 md:grid-cols-3">
@@ -51,10 +52,15 @@ export function ResultsDisplay({ results, onPlayAgain }: ResultsDisplayProps) {
         <ResultSection title="Incorrectas" icon={<XCircle className="text-destructive" />} items={results.incorrectFeatures} variant="destructive" />
         <ResultSection title="Faltantes" icon={<HelpCircle className="text-warning" />} items={results.missingFeatures} variant="secondary" />
       </div>
-      <Button onClick={onPlayAgain} size="lg">
-        <RotateCw className="mr-2 h-5 w-5" />
-        Jugar de Nuevo
-      </Button>
+      <div className="text-center">
+        <Button onClick={onPlayAgain} size="lg">
+            <RotateCw className="mr-2 h-5 w-5" />
+            Finalizar
+        </Button>
+        <p className="mt-4 text-sm text-muted-foreground">
+            Si detectas algún error en la validación, por favor comunícate con el sector.
+        </p>
+      </div>
     </div>
   );
 }
