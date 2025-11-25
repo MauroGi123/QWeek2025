@@ -67,12 +67,7 @@ const validateTobaccoBoxFeaturesPrompt = ai.definePrompt({
 Correct Features: ${correctFeatures.join(', ')}
 Submitted Features: {{{submittedFeatures}}}
 
-Output:
-Correct Features: List only the features from the Submitted Features that are also found in the Correct Features.
-Incorrect Features: List any invalid or nonsensical entries provided in Submitted Features that are not found in the Correct Features.
-Missing Features: Features from the Correct Features list that were not included in the Submitted Features.
-
-Ensure the output is a valid JSON object.
+Your response MUST be a valid JSON object that conforms to the output schema.
 `,
 });
 
