@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -12,10 +11,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { TobaccoLeafIcon } from '@/components/icons/tobacco-leaf-icon';
+import { useAuth } from '@/firebase';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 
 const formSchema = z.object({
-  username: z.string().min(1, { message: 'El usuario es requerido.' }),
-  password: z.string().min(1, { message: 'La contraseña es requerida.' }),
+  email: z.string().email({ message: 'El email no es válido.' }),
+  password: z.string().min(6, { message: 'La contraseña debe tener al menos 6 caracteres.' }),
 });
 
 type LoginFormValues = z.infer<typeof formSchema>;
@@ -24,31 +25,39 @@ export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const auth = useAuth();
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      username: '',
+      email: '',
       password: '',
     },
   });
 
-  const handleSubmit = (values: LoginFormValues) => {
+  const handleSubmit = async (values: LoginFormValues) => {
     setIsSubmitting(true);
-    // Simulate API call
-    setTimeout(() => {
-      if (values.username === 'admin' && values.password === '1234567') {
-        sessionStorage.setItem('isAdminAuthenticated', 'true');
-        router.push('/admin');
-      } else {
+    if (!auth) {
         toast({
-          variant: 'destructive',
-          title: 'Error de autenticación',
-          description: 'Usuario o contraseña incorrectos.',
+            variant: 'destructive',
+            title: 'Error de configuración',
+            description: 'La autenticación no está lista. Inténtalo de nuevo.',
         });
-      }
-      setIsSubmitting(false);
-    }, 500);
+        setIsSubmitting(false);
+        return;
+    }
+
+    try {
+        await signInWithEmailAndPassword(auth, values.email, values.password);
+        router.push('/admin');
+    } catch (error: any) {
+        toast({
+            variant: 'destructive',
+            title: 'Error de autenticación',
+            description: 'Email o contraseña incorrectos.',
+        });
+        setIsSubmitting(false);
+    }
   };
 
   return (
@@ -69,12 +78,12 @@ export default function LoginPage() {
             <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
                 <FormField
                 control={form.control}
-                name="username"
+                name="email"
                 render={({ field }) => (
                     <FormItem>
-                    <FormLabel>Usuario</FormLabel>
+                    <FormLabel>Email</FormLabel>
                     <FormControl>
-                        <Input placeholder="admin" {...field} disabled={isSubmitting} />
+                        <Input placeholder="admin@example.com" {...field} disabled={isSubmitting} />
                     </FormControl>
                     <FormMessage />
                     </FormItem>

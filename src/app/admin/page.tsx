@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -14,34 +13,38 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { TobaccoLeafIcon } from '@/components/icons/tobacco-leaf-icon';
+import { useUser, useFirestore, useCollection } from '@/firebase';
+import { collection, query, orderBy } from 'firebase/firestore';
 import type { PlayerResult } from '@/lib/types';
+import { Loader2 } from 'lucide-react';
 
 export default function AdminPage() {
   const router = useRouter();
-  const [results, setResults] = useState<PlayerResult[]>([]);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const { user, loading: userLoading, signOut } = useUser();
+  const firestore = useFirestore();
+  
+  const resultsQuery = firestore ? query(collection(firestore, 'results'), orderBy('timestamp', 'desc')) : null;
+  const { data: results, loading: resultsLoading } = useCollection<PlayerResult>(resultsQuery);
+
 
   useEffect(() => {
-    const isAdminAuthenticated = sessionStorage.getItem('isAdminAuthenticated');
-    if (isAdminAuthenticated !== 'true') {
+    if (!userLoading && !user) {
       router.replace('/login');
-    } else {
-      setIsAuthenticated(true);
-      const storedResults = JSON.parse(localStorage.getItem('gameResults') || '[]');
-      // Sort by timestamp descending
-      storedResults.sort((a: PlayerResult, b: PlayerResult) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-      setResults(storedResults);
     }
-  }, [router]);
-
-  const handleLogout = () => {
-    sessionStorage.removeItem('isAdminAuthenticated');
+  }, [user, userLoading, router]);
+  
+  const handleLogout = async () => {
+    await signOut();
     router.push('/login');
   };
 
-  if (!isAuthenticated) {
-    // Render nothing or a loading spinner while redirecting
-    return null;
+  if (userLoading || !user) {
+    return (
+        <div className="flex min-h-screen flex-col items-center justify-center">
+            <Loader2 className="h-12 w-12 animate-spin text-primary" />
+            <p className="mt-4 text-muted-foreground">Cargando...</p>
+        </div>
+    );
   }
 
   return (
@@ -68,6 +71,11 @@ export default function AdminPage() {
             <CardTitle>Tabla de Posiciones</CardTitle>
           </CardHeader>
           <CardContent>
+            {resultsLoading ? (
+                 <div className="flex items-center justify-center py-8">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                 </div>
+            ) : (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -78,7 +86,7 @@ export default function AdminPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {results.length > 0 ? (
+                {results && results.length > 0 ? (
                   results.map((result, index) => (
                     <TableRow key={index}>
                       <TableCell className="font-medium">{result.name}</TableCell>
@@ -96,6 +104,7 @@ export default function AdminPage() {
                 )}
               </TableBody>
             </Table>
+            )}
           </CardContent>
         </Card>
       </div>

@@ -1,0 +1,40 @@
+{
+  "entities": {
+    "result": {
+      "title": "Result",
+      "description": "Represents a player's game result.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The full name of the player."
+        },
+        "correct": {
+          "type": "number",
+          "description": "Number of correct answers."
+        },
+        "incorrect": {
+          "type": "number",
+          "description": "Number of incorrect answers."
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The timestamp of when the result was recorded."
+        }
+      },
+      "required": ["name", "correct", "incorrect", "timestamp"]
+    }
+  },
+  "auth": {
+    "providers": ["email"]
+  },
+  "firestore": {
+    "/results/{resultId}": {
+      "schema": {
+        "$ref": "#/entities/result"
+      },
+      "description": "Stores the results for each game played."
+    }
+  }
+}

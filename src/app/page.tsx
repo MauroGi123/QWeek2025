@@ -11,6 +11,9 @@ import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast"
 import type { PlayerResult } from '@/lib/types';
+import { useFirestore } from '@/firebase';
+import { addDoc, collection } from 'firebase/firestore';
+
 
 type GameState = 'idle' | 'registering' | 'playing' | 'validating' | 'finished' | 'already_played';
 
@@ -22,6 +25,7 @@ export default function Home() {
   const [isPending, startTransition] = useTransition();
   const [playerName, setPlayerName] = useState('');
   const { toast } = useToast();
+  const firestore = useFirestore();
 
   useEffect(() => {
     const hasPlayed = localStorage.getItem('hasPlayed');
@@ -55,16 +59,17 @@ export default function Home() {
         const validationResults = await validateFeaturesAction(features);
         setResults(validationResults);
 
-        // Store results in localStorage
-        const newResult: PlayerResult = {
-          name: playerName,
-          correct: validationResults.correctFeatures.length,
-          incorrect: validationResults.incorrectFeatures.length,
-          timestamp: new Date().toISOString(),
-        };
-
-        const existingResults = JSON.parse(localStorage.getItem('gameResults') || '[]');
-        localStorage.setItem('gameResults', JSON.stringify([...existingResults, newResult]));
+        if (firestore) {
+          const newResult: PlayerResult = {
+            name: playerName,
+            correct: validationResults.correctFeatures.length,
+            incorrect: validationResults.incorrectFeatures.length,
+            timestamp: new Date().toISOString(),
+          };
+          await addDoc(collection(firestore, 'results'), newResult);
+        } else {
+          throw new Error('Firestore is not initialized');
+        }
 
         setGameState('finished');
       } catch (error) {
@@ -72,7 +77,7 @@ export default function Home() {
         toast({
           variant: "destructive",
           title: "Error de Validación",
-          description: "No se pudieron validar las características. Por favor, inténtalo de nuevo.",
+          description: "No se pudieron guardar los resultados. Por favor, inténtalo de nuevo.",
         })
         setGameState('playing');
       }
