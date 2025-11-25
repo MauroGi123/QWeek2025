@@ -10,6 +10,7 @@ import { RegistrationForm } from '@/components/game/registration-form';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast"
+import type { PlayerResult } from '@/lib/types';
 
 type GameState = 'idle' | 'registering' | 'playing' | 'validating' | 'finished' | 'already_played';
 
@@ -53,6 +54,18 @@ export default function Home() {
       try {
         const validationResults = await validateFeaturesAction(features);
         setResults(validationResults);
+
+        // Store results in localStorage
+        const newResult: PlayerResult = {
+          name: playerName,
+          correct: validationResults.correctFeatures.length,
+          incorrect: validationResults.incorrectFeatures.length,
+          timestamp: new Date().toISOString(),
+        };
+
+        const existingResults = JSON.parse(localStorage.getItem('gameResults') || '[]');
+        localStorage.setItem('gameResults', JSON.stringify([...existingResults, newResult]));
+
         setGameState('finished');
       } catch (error) {
         console.error(error);

@@ -1,0 +1,104 @@
+
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { TobaccoLeafIcon } from '@/components/icons/tobacco-leaf-icon';
+import type { PlayerResult } from '@/lib/types';
+
+export default function AdminPage() {
+  const router = useRouter();
+  const [results, setResults] = useState<PlayerResult[]>([]);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  useEffect(() => {
+    const isAdminAuthenticated = sessionStorage.getItem('isAdminAuthenticated');
+    if (isAdminAuthenticated !== 'true') {
+      router.replace('/login');
+    } else {
+      setIsAuthenticated(true);
+      const storedResults = JSON.parse(localStorage.getItem('gameResults') || '[]');
+      // Sort by timestamp descending
+      storedResults.sort((a: PlayerResult, b: PlayerResult) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+      setResults(storedResults);
+    }
+  }, [router]);
+
+  const handleLogout = () => {
+    sessionStorage.removeItem('isAdminAuthenticated');
+    router.push('/login');
+  };
+
+  if (!isAuthenticated) {
+    // Render nothing or a loading spinner while redirecting
+    return null;
+  }
+
+  return (
+    <main className="container mx-auto flex min-h-screen flex-col items-center p-4 pt-8 md:p-8">
+      <header className="mb-8 flex w-full max-w-4xl flex-col items-center text-center">
+        <div className="flex w-full items-center justify-between">
+            <div className="w-16"></div>
+            <div className="flex flex-col items-center">
+                <TobaccoLeafIcon className="h-16 w-16 text-primary" />
+                <h1 className="mt-4 font-headline text-4xl font-bold md:text-5xl">
+                    Panel de Administración
+                </h1>
+            </div>
+            <Button variant="outline" onClick={handleLogout}>
+                Cerrar Sesión
+            </Button>
+        </div>
+        <p className="mt-2 text-lg text-muted-foreground">Resultados de los participantes.</p>
+      </header>
+
+      <div className="w-full max-w-4xl">
+        <Card>
+          <CardHeader>
+            <CardTitle>Tabla de Posiciones</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[40%]">Nombre y Apellido</TableHead>
+                  <TableHead className="text-center">Respuestas Correctas</TableHead>
+                  <TableHead className="text-center">Respuestas Incorrectas</TableHead>
+                  <TableHead className="text-right">Fecha</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {results.length > 0 ? (
+                  results.map((result, index) => (
+                    <TableRow key={index}>
+                      <TableCell className="font-medium">{result.name}</TableCell>
+                      <TableCell className="text-center text-success font-bold">{result.correct}</TableCell>
+                      <TableCell className="text-center text-destructive font-bold">{result.incorrect}</TableCell>
+                      <TableCell className="text-right text-muted-foreground">{new Date(result.timestamp).toLocaleString()}</TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-center">
+                      Aún no hay resultados.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      </div>
+    </main>
+  );
+}
