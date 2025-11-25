@@ -13,6 +13,8 @@ import { useToast } from "@/hooks/use-toast"
 import type { PlayerResult } from '@/lib/types';
 import { useFirestore } from '@/firebase';
 import { addDoc, collection } from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 
 type GameState = 'idle' | 'registering' | 'playing' | 'validating' | 'finished' | 'already_played';
@@ -55,31 +57,43 @@ export default function Home() {
   const handleValidate = (features: string[]) => {
     setGameState('validating');
     startTransition(async () => {
-      try {
-        const validationResults = await validateFeaturesAction(features);
-        setResults(validationResults);
+      const validationResults = await validateFeaturesAction(features);
+      setResults(validationResults);
 
-        if (firestore) {
-          const newResult: PlayerResult = {
-            name: playerName,
-            correct: validationResults.correctFeatures.length,
-            incorrect: validationResults.incorrectFeatures.length,
-            timestamp: new Date().toISOString(),
-          };
-          await addDoc(collection(firestore, 'results'), newResult);
-        } else {
-          throw new Error('Firestore is not initialized');
-        }
-
-        setGameState('finished');
-      } catch (error) {
-        console.error(error);
-        toast({
-          variant: "destructive",
-          title: "Error de Validación",
-          description: "No se pudieron guardar los resultados. Por favor, inténtalo de nuevo.",
-        })
-        setGameState('playing');
+      if (firestore) {
+        const newResult: PlayerResult = {
+          name: playerName,
+          correct: validationResults.correctFeatures.length,
+          incorrect: validationResults.incorrectFeatures.length,
+          timestamp: new Date().toISOString(),
+        };
+        const resultsCollection = collection(firestore, 'results');
+        addDoc(resultsCollection, newResult)
+          .then(() => {
+            setGameState('finished');
+          })
+          .catch(async (serverError) => {
+            const permissionError = new FirestorePermissionError({
+              path: resultsCollection.path,
+              operation: 'create',
+              requestResourceData: newResult,
+            });
+            errorEmitter.emit('permission-error', permissionError);
+            // Optionally reset state or show a user-friendly message
+            toast({
+              variant: "destructive",
+              title: "Error de Guardado",
+              description: "No se pudieron guardar los resultados debido a un problema de permisos.",
+            });
+            setGameState('playing'); // Revert to a safe state
+          });
+      } else {
+          toast({
+            variant: "destructive",
+            title: "Error de Configuración",
+            description: "Firestore no está inicializado. No se pueden guardar los resultados.",
+          });
+          setGameState('playing');
       }
     });
   };
